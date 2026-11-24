@@ -29,3 +29,7 @@ threadpoolctl==3.6.0
 tqdm==4.70.0
 tzdata==2026.3
 xgboost==3.4.1
+fastapi==0.162.0
+python-multipart==0.0.34
+torch==2.14.1
+torchvision==0.29.1torchvision==0.29.1

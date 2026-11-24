@@ -13,11 +13,13 @@ from src.analysis.history_service import (
     list_analysis_records,
     get_analysis_record,
 )
+from backend.app.api.image_routes import router as image_router
 app = FastAPI(
     title="AI-Driven Casting Quality System",
     description="Backend API for casting quality analysis and engineering decision support.",
     version="1.0.0",
 )
+app.include_router(image_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

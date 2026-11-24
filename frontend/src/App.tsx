@@ -23,7 +23,24 @@ type AnalysisResult = {
 }
 type HistoryRecord = { id: number; created_at: string; input: CastingInput; result: AnalysisResult }
 type Scenario = { scenario: CastingInput; predicted_probability: number; probability_change: number; interpretation: string }
-type Tab = 'overview' | 'analysis' | 'results' | 'engineering' | 'scenarios' | 'history' | 'guide'
+type ImageResult = {
+  predicted_class: string
+  visual_status: string
+  confidence: number
+  confidence_percent: number
+  class_probabilities: Record<string, number>
+  interpretation: string
+  limitations: string
+}
+
+type ImageApiResponse = {
+  success: boolean
+  filename: string
+  analysis_type: string
+  result: ImageResult
+}
+
+type Tab = 'overview' | 'analysis' | 'results' | 'engineering' | 'scenarios' | 'history' | 'guide' | 'image'
 
 const initialInput: CastingInput = { Alloy: 'Al-Si', Pour_Temp: 710, Mold_Moisture: 3, Cooling_Time: 330, Riser: 1.25 }
 const targets = [
@@ -51,10 +68,57 @@ function App() {
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState('')
   const [selectedHistory, setSelectedHistory] = useState<HistoryRecord | null>(null)
-
+const [imageFile, setImageFile] = useState<File | null>(null)
+const [imagePreview, setImagePreview] = useState('')
+const [imageLoading, setImageLoading] = useState(false)
+const [imageError, setImageError] = useState('')
+const [imageResult, setImageResult] = useState<ImageApiResponse | null>(null)
   function updateInput<K extends keyof CastingInput>(key: K, value: CastingInput[K]) {
     setInput(current => ({ ...current, [key]: value }))
   }
+async function analyzeImage(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault()
+
+  if (!imageFile) {
+    setImageError('Please select a casting image first.')
+    return
+  }
+
+  setImageLoading(true)
+  setImageError('')
+  setImageResult(null)
+
+  try {
+    const formData = new FormData()
+    formData.append('file', imageFile)
+
+    const response = await fetch(`${API_BASE}/api/image/predict`, {
+      method: 'POST',
+      body: formData,
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        typeof data.detail === 'string'
+          ? data.detail
+          : `Image analysis failed (${response.status}).`
+      )
+    }
+
+    setImageResult(data as ImageApiResponse)
+
+  } catch (err) {
+    setImageError(
+      err instanceof Error
+        ? err.message
+        : 'Unable to analyze the image.'
+    )
+  } finally {
+    setImageLoading(false)
+  }
+}
 
   async function analyzeCasting(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -106,7 +170,125 @@ function App() {
     setActiveTab(tab)
     if (tab === 'history') void loadHistory()
   }
+function renderImageInspection() {
+  const prediction = imageResult?.result
 
+  return (
+    <section className="image-inspection">
+      <div className="section-title-row">
+        <div>
+          <h2>Casting image analysis</h2>
+          <p>Upload a casting photograph for CNN-based visual classification.</p>
+        </div>
+        <span className="step-label">CNN · IMAGE AI</span>
+      </div>
+
+      <form className="input-card" onSubmit={analyzeImage}>
+        <label className="field">
+          <span className="field-title">Select casting photograph</span>
+          <span className="field-help">
+            Supported formats: JPEG, PNG and WEBP. Maximum size: 10 MB.
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={event => {
+              const file = event.target.files?.[0] ?? null
+              setImageFile(file)
+              setImageResult(null)
+              setImageError('')
+              setImagePreview(file ? URL.createObjectURL(file) : '')
+            }}
+            required
+          />
+        </label>
+
+        {imagePreview && (
+          <div className="image-preview">
+            <img src={imagePreview} alt="Selected casting specimen" />
+            <p>{imageFile?.name}</p>
+          </div>
+        )}
+
+        <div className="form-bottom">
+          <p>
+            CNN classifies visible appearance only. It cannot confirm internal defects.
+          </p>
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={imageLoading || !imageFile}
+          >
+            {imageLoading ? 'Inspecting image…' : 'Run AI visual inspection →'}
+          </button>
+        </div>
+      </form>
+
+      {imageError && (
+        <div className="message error-message" role="alert">
+          <strong>Image analysis failed</strong>
+          <p>{imageError}</p>
+        </div>
+      )}
+
+      {prediction && (
+        <div className="image-result-panel">
+          <div className="section-title-row">
+            <div>
+              <h2>Visual inspection results</h2>
+              <p>Model output for {imageResult?.filename}</p>
+            </div>
+            <span className={`anomaly-pill ${
+              prediction.predicted_class === 'def_front' ? 'flagged' : 'normal'
+            }`}>
+              {prediction.predicted_class === 'def_front'
+                ? 'VISUAL DEFECT INDICATED'
+                : 'NO OBVIOUS VISUAL DEFECT'}
+            </span>
+          </div>
+
+          <div className="image-confidence-card">
+            <span className="result-label">CNN SOFTMAX CONFIDENCE</span>
+            <div className="result-number">
+              {prediction.confidence_percent.toFixed(2)}%
+            </div>
+            <div className="result-bar">
+              <span style={{ width: `${prediction.confidence_percent}%` }} />
+            </div>
+            <p>
+              This score is not a calibrated probability or a guarantee of correctness.
+            </p>
+          </div>
+
+          <div className="result-grid">
+            {Object.entries(prediction.class_probabilities).map(([name, value]) => (
+              <article className="result-card" key={name}>
+                <span className="result-label">CLASS SCORE</span>
+                <h3>{name === 'def_front' ? 'Visual defect' : 'Normal appearance'}</h3>
+                <div className="result-number">
+                  {(value * 100).toFixed(2)}%
+                </div>
+                <div className="result-bar">
+                  <span style={{ width: `${value * 100}%` }} />
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="message info-message">
+            <strong>Engineering interpretation</strong>
+            <p>{prediction.interpretation}</p>
+          </div>
+
+          <div className="message info-message">
+            <strong>Model limitations</strong>
+            <p>{prediction.limitations}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
   function renderInputForm() {
     return <>
       <div className="section-title-row"><div><h2>Process parameters</h2><p>Enter values within the training dataset ranges.</p></div><span className="step-label">INPUT · 01</span></div>
@@ -177,7 +359,16 @@ function App() {
     </section>
   }
 
-  const pageTitle: Record<Tab, string> = { overview: 'Casting quality', analysis: 'New analysis', results: 'Quality results', engineering: 'Engineering review', scenarios: 'What-if explorer', history: 'Analysis history', guide: 'Help & methodology' }
+const pageTitle: Record<Tab, string> = {
+  overview: 'Casting quality',
+  analysis: 'New analysis',
+  results: 'Quality results',
+  engineering: 'Engineering review',
+  scenarios: 'What-if explorer',
+  history: 'Analysis history',
+  guide: 'Help & methodology',
+  image: 'AI Visual Inspection',
+}
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -185,6 +376,7 @@ function App() {
       <div className="sidebar-label">WORKSPACE</div>
       <button className={`nav-item ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => navigate('overview')} type="button"><span>▦</span> Overview</button>
       <button className={`nav-item ${activeTab === 'analysis' ? 'active' : ''}`} onClick={() => navigate('analysis')} type="button"><span>＋</span> New analysis</button>
+      <button className={`nav-item ${activeTab === 'image' ? 'active' : ''}`} onClick={() => navigate('image')}type="button"><span>◎</span> AI Visual Inspection</button>
       <button className={`nav-item ${activeTab === 'results' ? 'active' : ''}`} onClick={() => navigate('results')} type="button"><span>◉</span> Quality results</button>
       <button className={`nav-item ${activeTab === 'engineering' ? 'active' : ''}`} onClick={() => navigate('engineering')} type="button"><span>⌕</span> Engineering review</button>
       <button className={`nav-item ${activeTab === 'scenarios' ? 'active' : ''}`} onClick={() => navigate('scenarios')} type="button"><span>⇄</span> What-if explorer</button>
@@ -197,11 +389,25 @@ function App() {
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> {pageTitle[activeTab]}</div><div className="topbar-right"><span className="topbar-chip">ML-powered analysis</span><div className="avatar">CQ</div></div></header>
       {activeTab === 'overview' && <>
         <section className="page-heading"><div><div className="eyebrow">FOUNDRY ENGINEERING • DECISION SUPPORT</div><h1>Casting quality overview</h1><p>Understand potential quality concerns before making an engineering decision.</p></div><div className="heading-badge"><span>●</span> Analysis workspace</div></section>
-        <section className="welcome-banner"><div className="welcome-copy"><div className="banner-kicker">WELCOME TO CASTINGIQ</div><h2>Turn process data into<br />clearer quality insights.</h2><p>Enter casting conditions to explore predicted risks, review potential concerns, and compare possible process scenarios.</p><div className="banner-foot"><span>✓</span> Built for learning and engineering review</div><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start a new analysis →</button></div><div className="banner-illustration" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="cast-block"><div className="cast-top" /><div className="cast-face" /><div className="cast-side" /></div><div className="float-tag tag-one">AI <span>Analysis</span></div><div className="float-tag tag-two">↗ <span>Insights</span></div></div></section>
+        <section className="welcome-banner"><div className="welcome-copy"><div className="banner-kicker">WELCOME TO CASTINGIQ</div><h2>Turn process data into<br />clearer quality insights.</h2><p>Enter casting conditions to explore predicted risks, review potential concerns, and compare possible process scenarios.</p><div className="banner-foot"><span>✓</span> Built for learning and engineering review</div><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start a new analysis →</button>
+
+
+
+</div><div className="banner-illustration" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="cast-block"><div className="cast-top" /><div className="cast-face" /><div className="cast-side" /></div><div className="float-tag tag-one">AI <span>Analysis</span></div><div className="float-tag tag-two">↗ <span>Insights</span></div></div></section>
         <div className="section-title-row"><div><h2>Workspace at a glance</h2><p>Use the navigation to move between the system's screens.</p></div></div>
         <div className="guide-grid"><button className="guide-card" type="button" onClick={() => navigate('analysis')}><span>01</span><h3>New analysis</h3><p>Enter alloy and process conditions.</p></button><button className="guide-card" type="button" onClick={() => navigate('results')}><span>02</span><h3>Quality results</h3><p>{result ? 'View the latest model estimates.' : 'Run an analysis to populate results.'}</p></button><button className="guide-card" type="button" onClick={() => navigate('engineering')}><span>03</span><h3>Engineering review</h3><p>Review factors and suggested checks.</p></button><button className="guide-card" type="button" onClick={() => navigate('history')}><span>04</span><h3>Analysis history</h3><p>Browse saved database records.</p></button></div>
       </>}
       {activeTab === 'analysis' && <><section className="page-heading"><div><div className="eyebrow">INPUT WORKSPACE</div><h1>New casting analysis</h1><p>Submit process parameters to generate model-based estimates.</p></div></section>{renderInputForm()}</>}
+{activeTab === 'image' && <>
+  <section className="page-heading">
+    <div>
+      <div className="eyebrow">COMPUTER VISION • RESNET18 CNN</div>
+      <h1>AI Visual Inspection</h1>
+      <p>Analyze visible casting appearance using deep learning.</p>
+    </div>
+  </section>
+  {renderImageInspection()}
+</>}
       {activeTab === 'results' && <><section className="page-heading"><div><div className="eyebrow">MODEL OUTPUT</div><h1>Quality results</h1><p>Review estimates and anomaly signals from the latest analysis.</p></div></section>{result ? renderResults(result) : <div className="message info-message"><strong>No results yet</strong><p>Submit process values first.</p><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start analysis →</button></div>}</>}
       {activeTab === 'engineering' && <><section className="page-heading"><div><div className="eyebrow">INTERPRETATION SUPPORT</div><h1>Engineering review</h1><p>Use model explanations to guide investigation, not to establish causality.</p></div></section>{result ? renderEngineering(result) : <div className="message info-message"><strong>No review available yet</strong><p>Run an analysis to generate review guidance.</p><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start analysis →</button></div>}</>}
       {activeTab === 'scenarios' && <><section className="page-heading"><div><div className="eyebrow">CONSTRAINED COMPARISON</div><h1>What-if explorer</h1><p>Compare outputs for alternative process settings.</p></div></section>{renderScenarios()}</>}
