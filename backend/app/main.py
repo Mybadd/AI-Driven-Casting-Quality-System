@@ -1,7 +1,10 @@
+import os
+from pathlib import Path
 from typing import Dict
 
 from pydantic import BaseModel, Field
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException
 from src.analysis.prediction_service import analyze_casting_input
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +22,8 @@ from src.models.anomaly.anomaly_inference import MODEL_PATH as ANOMALY_PATH
 from src.models.decision.model_inference import model_path
 from src.models.decision.decision_policy import SELECTED_MODELS
 from backend.app.api.optimization_routes import router as optimization_router
+
+FRONTEND_DIR = os.environ.get("CASTINGIQ_FRONTEND_DIR")
 app = FastAPI(
     title="AI-Driven Casting Quality System",
     description="Backend API for casting quality analysis and engineering decision support.",
@@ -48,6 +53,8 @@ class ScenarioRequest(BaseModel):
 
 @app.get("/")
 def root():
+    if FRONTEND_DIR:
+        return FileResponse(Path(FRONTEND_DIR) / "index.html")
     return {
         "message": "AI-Driven Casting Quality System API",
         "status": "running",
@@ -133,3 +140,7 @@ def get_history_item(record_id: int) -> Dict:
         )
 
     return record
+
+
+if FRONTEND_DIR:
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR), name="frontend")

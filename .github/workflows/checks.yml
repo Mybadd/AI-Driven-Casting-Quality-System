@@ -48,3 +48,30 @@ jobs:
       - name: Test contrast and edge measurements
         working-directory: frontend
         run: npx playwright test --config tests photo-processing.spec.ts
+
+  compose:
+    name: Smoke-test the Compose showcase
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and start CastingIQ
+        run: docker compose up --build --wait --wait-timeout 120 castingiq
+
+      - name: Check the dashboard, API and recorded inspection
+        env:
+          ORIGIN: http://127.0.0.1:8080
+        run: |
+          set -euo pipefail
+          curl -fsS "$ORIGIN/" | grep '<title>CastingIQ'
+          curl -fsS "$ORIGIN/health" | jq -e '.status == "healthy" and .tabular_ready == false and .vision_ready == false'
+          curl -fsS "$ORIGIN/api/history" | jq -e '.items == [] and .total == 0'
+          curl -fsS "$ORIGIN/inspection/casting-sample.jpeg" -o "$RUNNER_TEMP/sample.jpeg"
+          digest=$(sha256sum "$RUNNER_TEMP/sample.jpeg" | cut -d' ' -f1)
+          curl -fsS "$ORIGIN/inspection/casting-sample.result.json" | jq -e --arg digest "$digest" '.image_sha256 == $digest and .result.predicted_class == "def_front"'
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color

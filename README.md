@@ -10,6 +10,18 @@ Investigate casting quality from two kinds of evidence. Explore observed outcome
 
 ## Run locally
 
+### Start with Docker
+
+From the repository root, run the following with Docker Compose installed.
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open [CastingIQ](http://localhost:8080), [API docs](http://localhost:8080/docs) or [model readiness](http://localhost:8080/health). A fresh checkout serves the dashboard, batch explorer and recorded photo inspections. Live scoring uses prepared files from `models/` and `data/raw/`, mounted read-only. Follow the model preparation instructions below or in the [CNN model card](src/models/image/README.md), then restart the service with `docker compose restart`. The compact CNN works in the default image.
+
+Use `docker compose logs castingiq` to see startup messages and `docker compose down` to stop the app. SQLite history persists in a named volume. Set `CASTINGIQ_PORT` in your shell to choose a host port other than 8080.
+
 ### Explore the data in your browser
 
 With Git and Node.js 22.12+ on the 22.x line installed, run the following commands. The overview, batch explorer, methodology and two recorded photo inspections work with the frontend alone.
