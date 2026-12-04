@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import './App.css'
-
+import Casting3DViewer from './components/Casting3DViewer'
 const API_BASE = 'http://127.0.0.1:8000'
-
+import CastingProcessPanel from './components/CastingProcessPanel'
+import CastingBatchManager from './components/CastingBatchManager'
 type CastingInput = {
   Alloy: string
   Pour_Temp: number
@@ -40,8 +41,32 @@ type ImageApiResponse = {
   result: ImageResult
 }
 
-type Tab = 'overview' | 'analysis' | 'results' | 'engineering' | 'scenarios' | 'history' | 'guide' | 'image'
+type Tab = 'overview' | 'analysis' | 'results' | 'engineering' | 'scenarios' | 'optimization' | 'history' | 'guide' | 'image' | 'simulation'
+type OptimizationRecommendation = {
+  strategy: string
+  description: string
+  parameters: CastingInput
+  defect_probability: number
+  risk_reduction: number
+  parameter_distance: number
+  parameter_changes: Record<
+    string,
+    { original: string | number; recommended: string | number }
+  >
+}
 
+type OptimizationResult = {
+  target: string
+  baseline: {
+    parameters: CastingInput
+    defect_probability: number
+  }
+  alloy: string
+  historical_candidates_evaluated: number
+  recommendations: OptimizationRecommendation[]
+  status: string
+  decision_note: string
+}
 const initialInput: CastingInput = { Alloy: 'Al-Si', Pour_Temp: 710, Mold_Moisture: 3, Cooling_Time: 330, Riser: 1.25 }
 const targets = [
   { key: 'Defect', title: 'Casting defects', description: 'Estimated likelihood of a casting defect.' },
@@ -64,6 +89,9 @@ function App() {
   const [scenarioLoading, setScenarioLoading] = useState(false)
   const [scenarioError, setScenarioError] = useState('')
   const [scenarioResult, setScenarioResult] = useState<{ baseline_probability?: number; scenarios_evaluated?: number; top_scenarios?: Scenario[]; decision_note?: string } | null>(null)
+  const [optimizationLoading, setOptimizationLoading] = useState(false)
+  const [optimizationError, setOptimizationError] = useState('')
+  const [optimizationResult, setOptimizationResult] = useState<OptimizationResult | null>(null)
   const [history, setHistory] = useState<HistoryRecord[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState('')
@@ -153,7 +181,39 @@ async function analyzeImage(event: React.FormEvent<HTMLFormElement>) {
       setScenarioError(err instanceof Error ? err.message : 'Unable to explore scenarios.')
     } finally { setScenarioLoading(false) }
   }
+  async function optimizeDefect() {
+  setOptimizationLoading(true)
+  setOptimizationError('')
+  setOptimizationResult(null)
 
+  try {
+    const response = await fetch(`${API_BASE}/api/optimization/defect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        typeof data.detail === 'string'
+          ? data.detail
+          : `Optimization failed (${response.status}).`
+      )
+    }
+
+    setOptimizationResult(data as OptimizationResult)
+  } catch (err) {
+    setOptimizationError(
+      err instanceof Error
+        ? err.message
+        : 'Unable to optimize defect parameters.'
+    )
+  } finally {
+    setOptimizationLoading(false)
+  }
+}
   async function loadHistory() {
     setHistoryLoading(true); setHistoryError('')
     try {
@@ -348,7 +408,147 @@ function renderImageInspection() {
       {scenarioResult && <div className="scenario-results"><div className="scenario-summary"><span>Current model estimate</span><strong>{formatProbability(scenarioResult.baseline_probability)}</strong><span>{scenarioResult.scenarios_evaluated ?? 0} combinations evaluated</span></div><h3>Best-ranked scenarios for this model</h3><div className="scenario-table-wrap"><table className="scenario-table"><thead><tr><th>Pour temp.</th><th>Mold moisture</th><th>Estimate</th><th>Change vs current</th><th>Model comparison</th></tr></thead><tbody>{(scenarioResult.top_scenarios ?? []).map((s, i) => <tr key={`${s.scenario.Pour_Temp}-${s.scenario.Mold_Moisture}-${i}`}><td>{s.scenario.Pour_Temp} °C</td><td>{s.scenario.Mold_Moisture.toFixed(1)}</td><td>{formatProbability(s.predicted_probability)}</td><td>{s.probability_change > 0 ? '+' : ''}{(s.probability_change * 100).toFixed(2)} percentage points</td><td>{s.interpretation}</td></tr>)}</tbody></table></div>{scenarioResult.decision_note && <p className="scenario-disclaimer">{scenarioResult.decision_note}</p>}</div>}
     </section>
   }
+  function renderOptimization() {
+  return (
+    <section className="optimization-panel">
+      <div className="section-title-row">
+        <div>
+          <h2>Reverse defect optimization</h2>
+          <p>
+            Find historical process settings with lower predicted defect risk
+            for the selected alloy.
+          </p>
+        </div>
+        <span className="step-label">OPTIMIZE · 04</span>
+      </div>
 
+      <div className="scenario-controls">
+        <div>
+          <strong>Current alloy: {input.Alloy}</strong>
+          <p className="scenario-disclaimer">
+            Uses the process parameters currently entered in New analysis.
+          </p>
+        </div>
+        <button
+          className="primary-button"
+          type="button"
+          onClick={() => void optimizeDefect()}
+          disabled={optimizationLoading}
+        >
+          {optimizationLoading
+            ? 'Finding recommendations…'
+            : 'Optimize defect risk →'}
+        </button>
+      </div>
+
+      {optimizationError && (
+        <div className="message error-message" role="alert">
+          <strong>Optimization failed</strong>
+          <p>{optimizationError}</p>
+        </div>
+      )}
+
+      {optimizationResult && (
+        <>
+          <div className="scenario-summary">
+            <span>Current predicted defect risk</span>
+            <strong>
+              {formatProbability(
+                optimizationResult.baseline.defect_probability
+              )}
+            </strong>
+            <span>
+              {optimizationResult.historical_candidates_evaluated.toLocaleString()}
+              {' '}historical candidates evaluated
+            </span>
+          </div>
+
+          {optimizationResult.recommendations.length === 0 ? (
+            <div className="message info-message">
+              <strong>No improved candidate found</strong>
+              <p>
+                The model did not identify a historical candidate with a lower
+                predicted defect risk than the current settings.
+              </p>
+            </div>
+          ) : (
+            <>
+              <h3>Recommended process settings</h3>
+
+              <div className="result-grid">
+                {optimizationResult.recommendations.map(recommendation => (
+                  <article
+                    className="result-card optimization-card"
+                    key={recommendation.strategy}
+                  >
+                    <span className="result-label">
+                      {recommendation.strategy.replaceAll('_', ' ').toUpperCase()}
+                    </span>
+                    <h3>{recommendation.description}</h3>
+
+                    <div className="result-number">
+                      {formatProbability(recommendation.defect_probability)}
+                    </div>
+                    <p>Predicted defect risk</p>
+
+                    <div className="review-action">
+                      <strong>Risk reduction:</strong>{' '}
+                      {(recommendation.risk_reduction * 100).toFixed(2)}
+                      {' '}percentage points
+                    </div>
+
+                    <h4>Recommended parameters</h4>
+                    <div className="optimization-parameters">
+                      {Object.entries(recommendation.parameters).map(
+                        ([name, value]) => (
+                          <div className="factor-row" key={name}>
+                            <strong>{name.replaceAll('_', ' ')}</strong>
+                            <span>{value}</span>
+                          </div>
+                        )
+                      )}
+                    </div>
+
+                    <h4>Parameter changes</h4>
+                    {Object.keys(recommendation.parameter_changes).length === 0 ? (
+                      <p>No parameter changes.</p>
+                    ) : (
+                      Object.entries(recommendation.parameter_changes).map(
+                        ([name, change]) => (
+                          <div className="factor-row" key={name}>
+                            <strong>{name.replaceAll('_', ' ')}</strong>
+                            <p>
+                              {change.original} → {change.recommended}
+                            </p>
+                          </div>
+                        )
+                      )
+                    )}
+                    <button
+                      className="primary-button"
+                      type="button"
+                      onClick={() => {
+                        setInput(recommendation.parameters)
+                        navigate('analysis')
+                      }}
+                    >
+                      Use these parameters →
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="message info-message">
+            <strong>Engineering limitation</strong>
+            <p>{optimizationResult.decision_note}</p>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
   function renderHistory() {
     return <section className="history-page"><div className="section-title-row"><div><h2>Analysis history</h2><p>Previously submitted analyses stored by the backend.</p></div><button className="secondary-button" type="button" onClick={() => void loadHistory()} disabled={historyLoading}>{historyLoading ? 'Refreshing…' : 'Refresh history'}</button></div>
       {historyError && <div className="message error-message" role="alert"><strong>Unable to load history</strong><p>{historyError}</p></div>}
@@ -368,6 +568,8 @@ const pageTitle: Record<Tab, string> = {
   history: 'Analysis history',
   guide: 'Help & methodology',
   image: 'AI Visual Inspection',
+  optimization: 'Reverse optimization',
+  simulation: '3D Casting Simulation',
 }
 
   return <div className="app-shell">
@@ -380,7 +582,14 @@ const pageTitle: Record<Tab, string> = {
       <button className={`nav-item ${activeTab === 'results' ? 'active' : ''}`} onClick={() => navigate('results')} type="button"><span>◉</span> Quality results</button>
       <button className={`nav-item ${activeTab === 'engineering' ? 'active' : ''}`} onClick={() => navigate('engineering')} type="button"><span>⌕</span> Engineering review</button>
       <button className={`nav-item ${activeTab === 'scenarios' ? 'active' : ''}`} onClick={() => navigate('scenarios')} type="button"><span>⇄</span> What-if explorer</button>
-      <button className={`nav-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => navigate('history')} type="button"><span>◷</span> Analysis history</button>
+      <button className={`nav-item ${activeTab === 'optimization' ? 'active' : ''}`}onClick={() => navigate('optimization')}type="button"><span>↗</span> Reverse optimization</button>
+<button
+  className={`nav-item ${activeTab === 'simulation' ? 'active' : ''}`}
+  onClick={() => navigate('simulation')}
+  type="button"
+>
+  <span>◇</span> 3D Casting Simulation
+</button>      <button className={`nav-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => navigate('history')} type="button"><span>◷</span> Analysis history</button>
       <button className={`nav-item ${activeTab === 'guide' ? 'active' : ''}`} onClick={() => navigate('guide')} type="button"><span>ⓘ</span> Help & methodology</button>
       <div className="sidebar-note"><div className="note-icon">✦</div><strong>Engineering support</strong><p>Explore model predictions and possible contributing factors. Always use engineering judgement.</p></div>
       <div className="sidebar-footer"><span className="status-dot" /> Student project prototype</div>
@@ -411,6 +620,24 @@ const pageTitle: Record<Tab, string> = {
       {activeTab === 'results' && <><section className="page-heading"><div><div className="eyebrow">MODEL OUTPUT</div><h1>Quality results</h1><p>Review estimates and anomaly signals from the latest analysis.</p></div></section>{result ? renderResults(result) : <div className="message info-message"><strong>No results yet</strong><p>Submit process values first.</p><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start analysis →</button></div>}</>}
       {activeTab === 'engineering' && <><section className="page-heading"><div><div className="eyebrow">INTERPRETATION SUPPORT</div><h1>Engineering review</h1><p>Use model explanations to guide investigation, not to establish causality.</p></div></section>{result ? renderEngineering(result) : <div className="message info-message"><strong>No review available yet</strong><p>Run an analysis to generate review guidance.</p><button className="primary-button" type="button" onClick={() => navigate('analysis')}>Start analysis →</button></div>}</>}
       {activeTab === 'scenarios' && <><section className="page-heading"><div><div className="eyebrow">CONSTRAINED COMPARISON</div><h1>What-if explorer</h1><p>Compare outputs for alternative process settings.</p></div></section>{renderScenarios()}</>}
+      {activeTab === 'optimization' && (<><section className="page-heading"><div><div className="eyebrow">HISTORICAL CANDIDATE SEARCH</div><h1>Reverse defect optimization</h1><p>Explore historical process settings with lower model-estimatedefect risk.</p></div></section>{renderOptimization()}</>)}
+      {activeTab === 'simulation' && (
+  <>
+    <section className="page-heading">
+      <div>
+        <div className="eyebrow">CASTING SIMULATION</div>
+        <h1>3D Casting Simulation</h1>
+        <p>
+          Explore casting geometry, gating systems, risers and mold layout.
+        </p>
+      </div>
+    </section>
+
+    <Casting3DViewer />
+    <CastingProcessPanel />
+    <CastingBatchManager />
+  </>
+)}
       {activeTab === 'history' && <><section className="page-heading"><div><div className="eyebrow">PERSISTENT RECORDS</div><h1>Analysis history</h1><p>Browse analyses saved by the backend database.</p></div></section>{renderHistory()}</>}
       {activeTab === 'guide' && <section className="guide-page"><div className="eyebrow">QUICK GUIDE</div><h1>Help & methodology</h1><p className="guide-intro">CastingIQ is a student-project decision-support prototype for exploring casting quality estimates.</p><div className="guide-grid"><article className="guide-card"><span>01</span><h3>Enter process conditions</h3><p>Choose alloy and enter values within the displayed dataset ranges.</p></article><article className="guide-card"><span>02</span><h3>Run the analysis</h3><p>Values pass through trained ML pipelines using the backend API.</p></article><article className="guide-card"><span>03</span><h3>Review estimates</h3><p>Probabilities are indicators for investigation, not final verdicts.</p></article><article className="guide-card"><span>04</span><h3>Use engineering judgement</h3><p>Compare outputs with process records and physical inspection.</p></article></div><div className="message info-message"><strong>Important limitations</strong><p>Predictions are limited by training data. Feature importance is not proof of causality, scenario comparisons are not guaranteed optimal settings, and this tool must not be used for automatic rejection.</p></div></section>}
       <footer className="page-footer"><span>CASTINGIQ <span className="footer-dot">·</span> Academic engineering prototype</span><span>AI-assisted decision support, with human review</span></footer>
