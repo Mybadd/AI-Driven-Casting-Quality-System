@@ -1,19 +1,23 @@
 from typing import Dict
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI, HTTPException
 from src.analysis.prediction_service import analyze_casting_input
 from fastapi.middleware.cors import CORSMiddleware
 from src.analysis.engineering_decision_service import build_engineering_decision
 from src.analysis.scenario_explorer import explore_scenarios
-from src.analysis.history_service import save_analysis_record
-from src.analysis.history_service import list_analysis_records, get_analysis_record
 from src.analysis.history_service import (
     save_analysis_record,
     list_analysis_records,
     get_analysis_record,
 )
 from backend.app.api.image_routes import router as image_router
+from backend.app.schemas import CastingInput
+from backend.app.services.image_prediction_service import vision_ready
+from src.models.anomaly.anomaly_inference import MODEL_PATH as ANOMALY_PATH
+from src.models.decision.model_inference import model_path
+from src.models.decision.decision_policy import SELECTED_MODELS
 from backend.app.api.optimization_routes import router as optimization_router
 app = FastAPI(
     title="AI-Driven Casting Quality System",
@@ -34,18 +38,11 @@ app.add_middleware(
 )
 
 
-class CastingInput(BaseModel):
-    Alloy: str
-    Pour_Temp: float
-    Mold_Moisture: float
-    Cooling_Time: float
-    Riser: float
-
 class ScenarioRequest(BaseModel):
     target: str
     base_input: CastingInput
     parameter_grid: Dict[str, list]
-    top_n: int = 5
+    top_n: int = Field(default=5, ge=1, le=100)
 
 
 
@@ -61,7 +58,16 @@ def root():
 def health_check():
     return {
         "status": "healthy",
+        "tabular_ready": ANOMALY_PATH.is_file() and all(model_path(t).is_file() for t in SELECTED_MODELS),
+        "vision_ready": vision_ready(),
     }
+
+
+@app.exception_handler(FileNotFoundError)
+async def missing_artifacts(request, exc):
+    return JSONResponse(status_code=503, content={
+        "detail": "Prepare the local development dataset and models with python -m src.prepare_showcase."
+    })
 
 
 @app.post("/api/predict")

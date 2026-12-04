@@ -1,6 +1,9 @@
 """Tests for the unified engineering decision service."""
 
 import pytest
+from math import exp
+from hashlib import sha256
+from src.models.decision.model_inference import model_path
 
 from src.analysis.engineering_decision_service import (
     build_engineering_decision,
@@ -33,6 +36,16 @@ def test_build_engineering_decision():
     }
     assert result["scenario_exploration"] == {}
     assert "decision_note" in result
+    for target, review in result["engineering_reviews"].items():
+        provenance = result["model_provenance"]["models"][target]
+        assert provenance["sha256"] == sha256(model_path(target).read_bytes()).hexdigest()
+        assert provenance["threshold"] == result["quality_predictions"][target]["threshold"]
+        assert review["scope"] == "batch"
+        assert len(review["factors"]) == 5
+        assert review["model"] == ("Balanced logistic regression" if target == "Scrap" else "XGBoost")
+        score = review["base_log_odds"] + sum(f["contribution"] for f in review["factors"])
+        probability = 1 / (1 + exp(-score))
+        assert probability == pytest.approx(result["quality_predictions"][target]["probability"], abs=0.0001)
 
 
 def test_build_engineering_decision_with_scenario_exploration():

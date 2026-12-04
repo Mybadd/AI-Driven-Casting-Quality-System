@@ -1,44 +1,63 @@
+import hashlib
 from pathlib import Path
 
-import torch
-import torch.nn as nn
 from PIL import Image
-from torchvision import models, transforms
+
+if __package__:
+    from .surface_cnn import CLASSES, COMPACT_MODEL_PATH, IMAGE_SIZE, SurfaceCNN, oriented_rgb
+else:  # Keep the original direct-script invocation working.
+    from surface_cnn import CLASSES, COMPACT_MODEL_PATH, IMAGE_SIZE, SurfaceCNN, oriented_rgb
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODEL_PATH = PROJECT_ROOT / "models" / "image" / "casting_resnet18.pt"
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
 
 class CastingImagePredictor:
 
     def __init__(self):
-        if not MODEL_PATH.exists():
-            raise FileNotFoundError(f"CNN model not found: {MODEL_PATH}")
+        self.compact = None
+        if COMPACT_MODEL_PATH.is_file():
+            with COMPACT_MODEL_PATH.open("rb") as source:
+                self.sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+                source.seek(0)
+                self.compact = SurfaceCNN(source)
+            self.class_names = list(CLASSES)
+            self.image_size = IMAGE_SIZE
+            self.name = "Casting surface CNN"
+            return
+        if not MODEL_PATH.is_file():
+            raise FileNotFoundError("Prepare the compact casting CNN or provide a trained ResNet-18 checkpoint.")
 
-        checkpoint = torch.load(
-            MODEL_PATH,
-            map_location=DEVICE,
-            weights_only=True,
-        )
+        import torch
+        from torchvision import models, transforms
+
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        with MODEL_PATH.open("rb") as source:
+            self.sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+            source.seek(0)
+            checkpoint = torch.load(source, map_location=self.device, weights_only=True)
 
         self.class_names = checkpoint["class_names"]
-        image_size = checkpoint["image_size"]
+        if sorted(self.class_names) != sorted(CLASSES):
+            raise ValueError("Unexpected casting image class labels.")
+        self.image_size = checkpoint["image_size"]
+        if type(self.image_size) is not int or not 1 <= self.image_size <= 2048:
+            raise ValueError("Invalid casting image input size.")
+        self.name = "ResNet-18"
 
         self.model = models.resnet18(weights=None)
-        self.model.fc = nn.Linear(
+        self.model.fc = torch.nn.Linear(
             self.model.fc.in_features,
             len(self.class_names),
         )
 
         self.model.load_state_dict(checkpoint["model_state_dict"])
-        self.model.to(DEVICE)
+        self.model.to(self.device)
         self.model.eval()
 
         self.transform = transforms.Compose([
-            transforms.Resize((image_size, image_size)),
+            transforms.Resize((self.image_size, self.image_size)),
             transforms.ToTensor(),
             transforms.Normalize(
                 mean=[0.485, 0.456, 0.406],
@@ -48,20 +67,27 @@ class CastingImagePredictor:
 
     def predict(self, image):
         if isinstance(image, (str, Path)):
-            image = Image.open(image)
+            with Image.open(image) as opened:
+                return self.predict(opened)
+        activation = None
+        if self.compact is not None:
+            probabilities, activation = self.compact.predict(image)
+        else:
+            import torch
+            tensor = self.transform(oriented_rgb(image)).unsqueeze(0).to(self.device)
+            with torch.inference_mode():
+                probabilities = self.model(tensor).softmax(dim=1)[0].cpu().numpy()
 
-        image = image.convert("RGB")
-        tensor = self.transform(image).unsqueeze(0).to(DEVICE)
-
-        with torch.no_grad():
-            logits = self.model(tensor)
-            probabilities = torch.softmax(logits, dim=1)[0]
-
-        predicted_index = int(torch.argmax(probabilities).item())
+        predicted_index = int(probabilities.argmax())
         predicted_class = self.class_names[predicted_index]
         confidence = float(probabilities[predicted_index].item())
 
         return {
+            "model": {
+                "name": self.name, "input_size": self.image_size,
+                "classes": self.class_names, "sha256": self.sha256,
+            },
+            **({"activation_map": activation} if activation is not None else {}),
             "predicted_class": predicted_class,
             "visual_status": (
                 "VISUAL_DEFECT_INDICATED"

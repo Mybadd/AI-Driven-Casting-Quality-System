@@ -1,0 +1,269 @@
+{
+  "summary": {
+    "records": 13548,
+    "alloyCount": 4,
+    "defectRate": 33.5031,
+    "porosityRate": 36.7139,
+    "scrapRate": 22.4092,
+    "meanYield": 81.129
+  },
+  "overviewBins": [
+    {
+      "lower": 680,
+      "label": "680–689",
+      "records": 220,
+      "defectRate": 37.7273,
+      "porosityRate": 48.1818,
+      "scrapRate": 25.9091
+    },
+    {
+      "lower": 690,
+      "label": "690–699",
+      "records": 1411,
+      "defectRate": 32.6719,
+      "porosityRate": 34.798,
+      "scrapRate": 20.3402
+    },
+    {
+      "lower": 700,
+      "label": "700–709",
+      "records": 3738,
+      "defectRate": 30.6314,
+      "porosityRate": 33.5474,
+      "scrapRate": 20.8668
+    },
+    {
+      "lower": 710,
+      "label": "710–719",
+      "records": 4866,
+      "defectRate": 31.2372,
+      "porosityRate": 34.217,
+      "scrapRate": 21.8866
+    },
+    {
+      "lower": 720,
+      "label": "720–729",
+      "records": 2762,
+      "defectRate": 39.0659,
+      "porosityRate": 42.3606,
+      "scrapRate": 24.8733
+    },
+    {
+      "lower": 730,
+      "label": "730–740",
+      "records": 551,
+      "defectRate": 45.5535,
+      "porosityRate": 52.2686,
+      "scrapRate": 29.0381
+    }
+  ],
+  "cells": [
+    {
+      "alloy": "Al-Mg",
+      "band": 680,
+      "records": 141,
+      "yieldBasisPointSum": 1090610,
+      "Defect": 53,
+      "Porosity": 69,
+      "Scrap": 36
+    },
+    {
+      "alloy": "Al-Mg",
+      "band": 690,
+      "records": 479,
+      "yieldBasisPointSum": 3850280,
+      "Defect": 156,
+      "Porosity": 160,
+      "Scrap": 92
+    },
+    {
+      "alloy": "Al-Mg",
+      "band": 700,
+      "records": 563,
+      "yieldBasisPointSum": 4622810,
+      "Defect": 175,
+      "Porosity": 172,
+      "Scrap": 111
+    },
+    {
+      "alloy": "Al-Mg",
+      "band": 710,
+      "records": 137,
+      "yieldBasisPointSum": 1134590,
+      "Defect": 42,
+      "Porosity": 43,
+      "Scrap": 26
+    },
+    {
+      "alloy": "Al-Mg",
+      "band": 720,
+      "records": 9,
+      "yieldBasisPointSum": 69610,
+      "Defect": 3,
+      "Porosity": 4,
+      "Scrap": 5
+    },
+    {
+      "alloy": "Al-Mg",
+      "band": 730,
+      "records": 1,
+      "yieldBasisPointSum": 8720,
+      "Defect": 0,
+      "Porosity": 0,
+      "Scrap": 0
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 680,
+      "records": 8,
+      "yieldBasisPointSum": 64380,
+      "Defect": 2,
+      "Porosity": 3,
+      "Scrap": 1
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 690,
+      "records": 158,
+      "yieldBasisPointSum": 1266870,
+      "Defect": 54,
+      "Porosity": 56,
+      "Scrap": 36
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 700,
+      "records": 1391,
+      "yieldBasisPointSum": 11428680,
+      "Defect": 454,
+      "Porosity": 480,
+      "Scrap": 296
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 710,
+      "records": 2857,
+      "yieldBasisPointSum": 23495140,
+      "Defect": 867,
+      "Porosity": 1000,
+      "Scrap": 616
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 720,
+      "records": 1559,
+      "yieldBasisPointSum": 12391530,
+      "Defect": 628,
+      "Porosity": 673,
+      "Scrap": 377
+    },
+    {
+      "alloy": "Al-Si",
+      "band": 730,
+      "records": 222,
+      "yieldBasisPointSum": 1700800,
+      "Defect": 104,
+      "Porosity": 103,
+      "Scrap": 67
+    },
+    {
+      "alloy": "Al-Si-Cu",
+      "band": 690,
+      "records": 20,
+      "yieldBasisPointSum": 163110,
+      "Defect": 4,
+      "Porosity": 7,
+      "Scrap": 6
+    },
+    {
+      "alloy": "Al-Si-Cu",
+      "band": 700,
+      "records": 205,
+      "yieldBasisPointSum": 1697740,
+      "Defect": 60,
+      "Porosity": 61,
+      "Scrap": 35
+    },
+    {
+      "alloy": "Al-Si-Cu",
+      "band": 710,
+      "records": 1016,
+      "yieldBasisPointSum": 8311750,
+      "Defect": 331,
+      "Porosity": 329,
+      "Scrap": 225
+    },
+    {
+      "alloy": "Al-Si-Cu",
+      "band": 720,
+      "records": 1067,
+      "yieldBasisPointSum": 8479100,
+      "Defect": 404,
+      "Porosity": 447,
+      "Scrap": 271
+    },
+    {
+      "alloy": "Al-Si-Cu",
+      "band": 730,
+      "records": 326,
+      "yieldBasisPointSum": 2498820,
+      "Defect": 145,
+      "Porosity": 185,
+      "Scrap": 92
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 680,
+      "records": 71,
+      "yieldBasisPointSum": 549580,
+      "Defect": 28,
+      "Porosity": 34,
+      "Scrap": 20
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 690,
+      "records": 754,
+      "yieldBasisPointSum": 6060810,
+      "Defect": 247,
+      "Porosity": 268,
+      "Scrap": 153
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 700,
+      "records": 1579,
+      "yieldBasisPointSum": 12975680,
+      "Defect": 456,
+      "Porosity": 541,
+      "Scrap": 338
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 710,
+      "records": 856,
+      "yieldBasisPointSum": 7024770,
+      "Defect": 280,
+      "Porosity": 293,
+      "Scrap": 198
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 720,
+      "records": 127,
+      "yieldBasisPointSum": 1013110,
+      "Defect": 44,
+      "Porosity": 46,
+      "Scrap": 34
+    },
+    {
+      "alloy": "Al-Si-Mg",
+      "band": 730,
+      "records": 2,
+      "yieldBasisPointSum": 15080,
+      "Defect": 2,
+      "Porosity": 0,
+      "Scrap": 1
+    }
+  ]
+}

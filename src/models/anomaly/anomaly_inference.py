@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict
 
-import joblib
 import pandas as pd
 
 from src.features.schema import INPUT_FEATURES
+from src.models.artifact import load_artifact
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -19,13 +19,7 @@ MODEL_PATH = MODEL_DIRECTORY / "isolation_forest_pipeline.joblib"
 
 def load_anomaly_model():
     """Load the trained Isolation Forest pipeline."""
-
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Anomaly model artifact not found: {MODEL_PATH}"
-        )
-
-    return joblib.load(MODEL_PATH)
+    return load_artifact(MODEL_PATH).model
 
 
 def validate_input(casting_input: Dict) -> None:

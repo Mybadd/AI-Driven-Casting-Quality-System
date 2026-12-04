@@ -140,7 +140,7 @@ def load_datasets():
     train_subset = Subset(train_dataset_augmented, train_indices)
     val_subset = Subset(train_dataset_eval, val_indices)
 
-    train_counts = np.bincount(labels, minlength=len(CLASS_NAMES))
+    train_counts = np.bincount(labels[train_indices], minlength=len(CLASS_NAMES))
 
     return train_subset, val_subset, test_dataset, train_counts
 
@@ -247,7 +247,7 @@ def main():
     )
 
     # Class weights help reduce the effect of class imbalance.
-    class_weights = len(class_counts) / (
+    class_weights = len(train_data) / (
         len(class_counts) * class_counts.astype(np.float64)
     )
     class_weights = torch.tensor(

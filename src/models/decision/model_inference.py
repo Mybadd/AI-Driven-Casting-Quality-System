@@ -3,48 +3,32 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 from typing import Dict
 
-import joblib
 import pandas as pd
 
 from src.features.schema import INPUT_FEATURES
+from src.models.artifact import load_artifact
+from src.models.decision.decision_policy import SELECTED_MODELS
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODEL_DIRECTORY = PROJECT_ROOT / "models"
 
-SUPPORTED_TARGETS = {
-    "Defect": "defect",
-    "Porosity": "porosity",
-    "Scrap": "scrap",
-}
-
-
-@lru_cache(maxsize=3)
-def load_model(target: str):
-    """Load and cache the trained XGBoost pipeline for a quality target."""
-
-    if target not in SUPPORTED_TARGETS:
+def model_path(target: str, directory: Path = MODEL_DIRECTORY) -> Path:
+    if target not in SELECTED_MODELS:
         raise ValueError(
             f"Unsupported target: {target}. "
-            f"Supported targets: {list(SUPPORTED_TARGETS)}"
+            f"Supported targets: {list(SELECTED_MODELS)}"
         )
+    model_name, _ = SELECTED_MODELS[target]
+    return directory / target.lower() / f"{model_name}_pipeline.joblib"
 
-    model_path = (
-        MODEL_DIRECTORY
-        / SUPPORTED_TARGETS[target]
-        / "xgboost_pipeline.joblib"
-    )
 
-    if not model_path.exists():
-        raise FileNotFoundError(
-            f"Model artifact not found: {model_path}"
-        )
-
-    return joblib.load(model_path)
+def load_model(target: str):
+    """Read the classifier selected by the evaluation policy."""
+    return load_artifact(model_path(target)).model
 
 
 def validate_input(casting_input: Dict) -> None:
@@ -96,5 +80,5 @@ def predict_all_targets(
             target=target,
             casting_input=casting_input,
         )
-        for target in SUPPORTED_TARGETS
+        for target in SELECTED_MODELS
     }

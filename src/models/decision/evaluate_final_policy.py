@@ -1,4 +1,6 @@
 from pathlib import Path
+import argparse
+import json
 
 import pandas as pd
 from sklearn.metrics import (
@@ -11,6 +13,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 from src.data.load_data import load_csv
+from src.models.decision.decision_policy import MODEL_LABELS, SELECTED_MODELS, review_bounds
 from src.features.schema import CLASSIFICATION_TARGETS, INPUT_FEATURES
 from src.models.baseline.classification import (
     predict_classification_probabilities,
@@ -25,13 +28,6 @@ from src.models.advanced.xgboost_classification import (
 
 RANDOM_STATE = 42
 TEST_SIZE = 0.20
-
-SELECTED_MODELS = {
-    "Defect": ("xgboost", 0.48),
-    "Porosity": ("xgboost", 0.47),
-    "Scrap": ("balanced_logistic_regression", 0.50),
-}
-
 
 def evaluate_predictions(
     y_true: pd.Series,
@@ -58,6 +54,9 @@ def evaluate_predictions(
     fpr = fp / actual_negative if actual_negative else 0.0
     fnr = fn / actual_positive if actual_positive else 0.0
     alert_rate = (fp + tp) / total if total else 0.0
+    lower, upper = review_bounds(threshold)
+    high_risk = probabilities >= upper
+    review = (probabilities > lower) & (probabilities < upper)
 
     return {
         "threshold": threshold,
@@ -66,6 +65,11 @@ def evaluate_predictions(
         "recall": recall,
         "f1": f1,
         "alert_rate": alert_rate,
+        "high_risk_rate": high_risk.mean(),
+        "review_rate": review.mean(),
+        "low_risk_rate": (probabilities <= lower).mean(),
+        "high_risk_precision": precision_score(y_true, high_risk, zero_division=0),
+        "high_risk_recall": recall_score(y_true, high_risk, zero_division=0),
         "fpr": fpr,
         "fnr": fnr,
         "tn": tn,
@@ -124,9 +128,7 @@ def evaluate_balanced_logistic(
     )
 
 
-def main() -> None:
-    global TEST_Y
-
+def main(snapshot: Path | None = None) -> None:
     project_root = Path(__file__).resolve().parents[3]
     data_path = project_root / "data" / "raw" / "foundry_quality_dataset_13548.csv"
     output_dir = project_root / "reports" / "evaluation" / "final_policy"
@@ -148,8 +150,6 @@ def main() -> None:
             random_state=RANDOM_STATE,
             stratify=y,
         )
-
-        TEST_Y = y_test
 
         model_name, threshold = SELECTED_MODELS[target]
 
@@ -192,6 +192,11 @@ def main() -> None:
         "recall",
         "f1",
         "alert_rate",
+        "high_risk_rate",
+        "review_rate",
+        "low_risk_rate",
+        "high_risk_precision",
+        "high_risk_recall",
         "fpr",
         "fnr",
         "tn",
@@ -205,9 +210,20 @@ def main() -> None:
     output_path = output_dir / "final_policy_test_results.csv"
     results_df.to_csv(output_path, index=False)
 
+    if snapshot is not None:
+        display = results_df.round(6).copy()
+        display["model"] = display["model"].map(MODEL_LABELS)
+        display["test_count"] = display[["tn", "fp", "fn", "tp"]].sum(axis=1)
+        payload = {"rows": len(dataframe), "test_fraction": TEST_SIZE, "random_state": RANDOM_STATE,
+                   "targets": display.to_dict(orient="records")}
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        snapshot.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
     print(results_df.to_string(index=False))
     print(f"\nSaved: {output_path}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Evaluate held-out binary and dashboard-state predictions.")
+    parser.add_argument("--snapshot", type=Path, help="Export the held-out metrics as dashboard JSON.")
+    main(parser.parse_args().snapshot)

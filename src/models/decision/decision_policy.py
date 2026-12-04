@@ -5,13 +5,19 @@ from __future__ import annotations
 from typing import Dict
 
 
-DECISION_THRESHOLDS = {
-    "Defect": 0.48,
-    "Porosity": 0.47,
-    "Scrap": 0.50,
+SELECTED_MODELS = {
+    "Defect": ("xgboost", 0.48),
+    "Porosity": ("xgboost", 0.47),
+    "Scrap": ("balanced_logistic_regression", 0.50),
 }
+DECISION_THRESHOLDS = {target: spec[1] for target, spec in SELECTED_MODELS.items()}
+MODEL_LABELS = {"xgboost": "XGBoost", "balanced_logistic_regression": "Balanced logistic regression"}
 
 REVIEW_MARGIN = 0.10
+
+
+def review_bounds(threshold: float) -> tuple[float, float]:
+    return threshold - REVIEW_MARGIN, threshold + REVIEW_MARGIN
 
 
 def classify_prediction(
@@ -28,10 +34,11 @@ def classify_prediction(
 
     threshold = DECISION_THRESHOLDS[target]
 
-    if probability >= threshold + REVIEW_MARGIN:
+    lower, upper = review_bounds(threshold)
+    if probability >= upper:
         state = "High-risk"
         decision = "Further engineering investigation recommended."
-    elif probability <= threshold - REVIEW_MARGIN:
+    elif probability <= lower:
         state = "Low-risk"
         decision = "No high-risk signal from the classification model."
     else:
@@ -61,4 +68,4 @@ def classify_all_predictions(
             probability=probability,
         )
         for target, probability in probabilities.items()
-    }   
+    }

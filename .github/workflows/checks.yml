@@ -1,0 +1,50 @@
+name: Project checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Compile Python sources
+        run: python -m compileall -q backend src frontend/scripts
+
+      - name: Install Python test dependencies
+        run: python -m pip install --constraint requirements.txt pytest fastapi httpx2 numpy pillow python-multipart
+
+      - name: Test process rules, image uploads and the surface CNN
+        run: >-
+          python -m pytest -q
+          src/analysis/test_quality_analysis.py
+          src/analysis/test_quality_analysis_integration.py
+          src/analysis/test_scenario_constraints.py
+          backend/tests/test_visual_inspection.py
+          src/models/image/test_surface_cnn.py
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Lint and build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Test contrast and edge measurements
+        working-directory: frontend
+        run: npx playwright test --config tests photo-processing.spec.ts

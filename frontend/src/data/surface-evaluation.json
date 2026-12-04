@@ -1,0 +1,31 @@
+{
+  "checkpoint_sha256": "d9dde58c1f262b727d29f87da3403777babeb789a779a975568b2289332d2433",
+  "classes": [
+    "def_front",
+    "ok_front"
+  ],
+  "split_counts": {
+    "train": {
+      "def_front": 501,
+      "ok_front": 331
+    },
+    "validation": {
+      "def_front": 124,
+      "ok_front": 83
+    },
+    "test": {
+      "def_front": 156,
+      "ok_front": 105
+    }
+  },
+  "confusion_matrix": [
+    [
+      138,
+      18
+    ],
+    [
+      4,
+      101
+    ]
+  ]
+}

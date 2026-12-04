@@ -1,0 +1,558 @@
+/* CastingIQ / Formwork. A dark viewing surface isolates the photograph from the readouts. */
+.vi-page {
+  container-type: inline-size;
+}
+.vi-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vi-intro p {
+  max-width: 60ch;
+}
+.vi-upload,
+.vi-reference-head a,
+.vi-panel-title,
+.vi-view-header h2,
+.vi-state,
+.vi-layers button,
+.vi-loading,
+.vi-opening {
+  display: inline-flex;
+  align-items: center;
+}
+.vi-upload {
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 650;
+  font-size: 14px;
+  transition: background 150ms var(--ease);
+}
+.vi-upload:hover {
+  background: var(--rail-active);
+}
+.vi-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.63fr) minmax(298px, 1fr);
+  align-items: start;
+  gap: clamp(14px, 1.5vw, 24px);
+}
+.vi-view-column,
+.vi-instruments,
+.vi-file,
+.vi-file-info {
+  min-width: 0;
+}
+.vi-viewer {
+  --vi-stage-height: clamp(286px, 29vw, 448px);
+  --vi-inset: 18px;
+  overflow: hidden;
+  border: 1px solid var(--rail);
+  border-radius: 8px;
+  color: var(--hero-ink);
+  background: var(--rail);
+}
+.vi-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rail-line);
+}
+.vi-view-header h2,
+.vi-panel-title h2,
+.vi-reference-head h2 {
+  font: 650 18px/1.25 var(--font-body);
+  letter-spacing: -0.45px;
+}
+.vi-view-header h2 {
+  gap: 8px;
+  font-size: 15px;
+}
+.vi-view-header h2 svg {
+  color: var(--rail-secondary);
+}
+.vi-layers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.vi-layers button {
+  justify-content: center;
+  gap: 5px;
+  min-height: 35px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 560;
+  font-size: 12px;
+  line-height: 1.15;
+  background: transparent;
+  color: var(--rail-secondary);
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
+}
+.vi-layers button[aria-pressed='true'] {
+  background: var(--hero-ink);
+  color: var(--rail);
+}
+.vi-layers button:enabled:not([aria-pressed='true']):hover {
+  background: var(--rail-active);
+  color: var(--hero-ink);
+}
+.vi-layers button:disabled {
+  opacity: 0.5;
+}
+.vi-stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  height: var(--vi-stage-height);
+  padding: var(--vi-inset);
+  background:
+    radial-gradient(circle, #393e38 1px, transparent 1px) 0 0 / 13px 13px,
+    #171b18;
+}
+.vi-image {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(235 240 232 / 0.15);
+}
+.vi-image img,
+.vi-image canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vi-image img {
+  transition: filter 160ms var(--ease);
+}
+.vi-grayscale {
+  filter: grayscale(1);
+}
+.vi-overlay {
+  pointer-events: none;
+  animation: vi-overlay-in 190ms var(--ease);
+}
+@keyframes vi-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+.vi-loading,
+.vi-opening {
+  gap: 8px;
+}
+.vi-opening {
+  position: absolute;
+  inset: auto auto 12px 12px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  background: var(--rail);
+}
+.vi-spin {
+  animation: vi-turn 1s linear infinite;
+}
+@keyframes vi-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.vi-drop-mask {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  border: 3px dashed var(--flame);
+  color: var(--hero-ink);
+  background: var(--scrim-heavy);
+  font-weight: 650;
+  text-align: center;
+  pointer-events: none;
+}
+.vi-empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  text-align: center;
+}
+.vi-empty > svg {
+  color: var(--rail-secondary);
+}
+.vi-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-top: 1px solid var(--rail-line);
+}
+.vi-file,
+.vi-file-info {
+  display: grid;
+  gap: 2px;
+}
+.vi-file {
+  flex: 1;
+}
+.vi-file span,
+.vi-file-info {
+  font-size: 12px;
+  color: var(--rail-secondary);
+}
+.vi-file strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.vi-file-info {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.vi-remove {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  height: 36px;
+  width: 36px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--rail-secondary);
+}
+.vi-remove:hover {
+  background: var(--rail-active);
+  color: var(--hero-ink);
+}
+.vi-layer-note {
+  line-height: 1.55;
+  padding: 0 16px 14px;
+  font-size: 13px;
+  color: var(--hero-muted);
+}
+.vi-heat-key {
+  display: inline-block;
+  width: 30px;
+  height: 8px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+  background: linear-gradient(90deg, transparent, #ff7826, #ffd226);
+}
+.vi-source {
+  padding: 9px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.vi-reference-strip {
+  margin-top: 21px;
+}
+.vi-reference-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.vi-reference-head h2 {
+  font-size: 15px;
+}
+.vi-reference-head a {
+  gap: 2px;
+  min-height: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+.vi-thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vi-thumbnails button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  font-weight: 620;
+  font-size: 13px;
+}
+.vi-thumbnails button:hover {
+  border-color: var(--muted);
+}
+.vi-thumbnails button[aria-pressed='true'] {
+  border-color: var(--orange);
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+.vi-thumbnails img {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 2px;
+  object-fit: contain;
+  background: var(--rail);
+}
+.vi-instruments {
+  display: grid;
+  gap: 14px;
+}
+.vi-panel {
+  min-width: 0;
+  padding: clamp(15px, 1.4vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.vi-panel-title {
+  gap: 8px;
+  color: var(--ink);
+}
+.vi-panel-title svg {
+  color: var(--muted);
+}
+.vi-classifier {
+  display: grid;
+  justify-items: start;
+}
+.vi-state {
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.vi-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.vi-state i[data-ready='true'] {
+  background: var(--good);
+}
+.vi-model-copy,
+.vi-scope,
+.vi-details p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.vi-model-copy {
+  margin-top: 12px;
+}
+.vi-classifier .vi-run {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 14px;
+}
+.vi-run:enabled:hover {
+  filter: brightness(0.92);
+}
+.vi-privacy,
+.vi-origin,
+.vi-model-name {
+  font-size: 12px;
+  color: var(--muted);
+}
+.vi-privacy {
+  margin: 10px 0 0;
+}
+.vi-classifier > [aria-live] {
+  width: 100%;
+}
+.vi-result {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+}
+.vi-result h3 {
+  margin-top: 3px;
+  font: 600 clamp(22px, 2vw, 30px)/1.1 var(--font-display);
+}
+.vi-result dl {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.vi-score {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.vi-score dt,
+.vi-score dd {
+  margin: 0;
+  font-size: 13px;
+}
+.vi-score dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.vi-score-track {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--shade);
+}
+.vi-score-track i {
+  display: block;
+  height: 100%;
+  background: var(--rail-dim);
+}
+.vi-score[data-winner='true'] .vi-score-track i {
+  background: var(--orange);
+}
+.vi-scope {
+  margin-top: 5px;
+}
+.vi-histogram {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 68px;
+  margin: 12px 0 2px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0 21px, var(--shade) 21px 22px);
+}
+.vi-histogram i {
+  flex: 1;
+  background: #777f71;
+}
+.vi-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.vi-measures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 6px;
+  margin: 14px 0 0;
+}
+.vi-measures dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.vi-measures dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.vi-details {
+  margin-top: 14px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.vi-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  min-height: 26px;
+  align-content: center;
+  font-size: 13px;
+}
+.vi-details p {
+  margin: 6px 0;
+}
+.vi-error {
+  width: 100%;
+  padding: 8px 10px;
+  margin-top: 10px;
+  border-left: 2px solid var(--bad);
+  color: var(--bad);
+  background: var(--surface);
+  font-size: 13px;
+}
+.vi-record-link {
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@container (max-width: 765px) {
+  .vi-layout {
+    grid-template-columns: 1fr;
+  }
+  .vi-viewer {
+    --vi-stage-height: clamp(245px, 55vw, 390px);
+  }
+  .vi-instruments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@container (max-width: 575px) {
+  .vi-intro {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .vi-instruments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vi-view-header {
+    padding: 9px 12px;
+  }
+  .vi-layers button,
+  .vi-classifier .vi-run,
+  .vi-details summary {
+    min-height: 44px;
+  }
+  .vi-layers button {
+    padding-inline: 6px;
+  }
+  .vi-layers {
+    gap: 2px;
+  }
+  .vi-meta {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .vi-remove {
+    width: 44px;
+    height: 44px;
+  }
+  .vi-reference-strip {
+    margin-top: 14px;
+  }
+}
+@container (max-width: 380px) {
+  .vi-view-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .vi-view-header h2 {
+    margin-top: 4px;
+  }
+  .vi-layers button {
+    gap: 4px;
+  }
+  .vi-viewer {
+    --vi-inset: 12px;
+  }
+}

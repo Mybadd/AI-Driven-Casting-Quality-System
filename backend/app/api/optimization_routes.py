@@ -2,7 +2,7 @@
 """API routes for casting defect parameter optimization."""
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from backend.app.schemas import CastingInput
 
 from src.analysis.reverse_optimizer import optimize_defect_parameters
 
@@ -13,16 +13,8 @@ router = APIRouter(
 )
 
 
-class OptimizationRequest(BaseModel):
-    Alloy: str
-    Pour_Temp: float
-    Mold_Moisture: float
-    Cooling_Time: float
-    Riser: float
-
-
 @router.post("/defect")
-def optimize_defect(request: OptimizationRequest):
+def optimize_defect(request: CastingInput):
     """Recommend historical process settings with lower predicted defect risk."""
 
     casting_input = request.model_dump()
@@ -34,10 +26,4 @@ def optimize_defect(request: OptimizationRequest):
         raise HTTPException(
             status_code=400,
             detail=str(exc),
-        ) from exc
-
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Defect optimization failed.",
         ) from exc

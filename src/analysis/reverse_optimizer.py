@@ -122,29 +122,9 @@ def build_recommendations(
     ]
 
     recommendations = []
-    selected_settings = set()
-
     for strategy, description, sort_column in strategies:
-        ranked = improved.sort_values(
-            sort_column,
-            ascending=True,
-        )
-
-        selected = None
-
-        for _, candidate in ranked.iterrows():
-            settings_key = tuple(
-                candidate[feature]
-                for feature in INPUT_FEATURES
-            )
-
-            if settings_key not in selected_settings:
-                selected = candidate
-                selected_settings.add(settings_key)
-                break
-
-        if selected is None:
-            continue
+        # The same settings can legitimately win more than one objective.
+        selected = improved.loc[improved[sort_column].idxmin()]
 
         candidate_parameters = {
             feature: (
@@ -213,17 +193,12 @@ def optimize_defect_parameters(
 
     historical_data = load_optimization_data()
 
-    alloy_data = historical_data[
-        historical_data["Alloy"] == casting_input["Alloy"]
-    ].copy()
-	
-    alloy_data = alloy_data[
-    alloy_data["Defect"].astype(str).str.strip().str.casefold() == "no"].copy()
+    alloy_data = historical_data.loc[
+        (historical_data["Alloy"] == casting_input["Alloy"])
+        & (historical_data["Defect"].astype(str).str.strip().str.casefold() == "no")
+    ]
     if alloy_data.empty:
-    	raise ValueError(
-        f"No defect-free historical records found for alloy: "
-        f"{casting_input['Alloy']}"
-    )
+        raise ValueError(f"No defect-free historical records found for alloy: {casting_input['Alloy']}")
 
     candidates = (
         alloy_data

@@ -1,5 +1,7 @@
 # Part 5 — Integrated Engineering Decision Layer, What-If, Scenarios & QA
 
+> **Phase archive, October 2026.** This document records the implementation and results at that stage. See the [current showcase status and evaluation](docs/PROJECT_STATUS.md) for the application as it runs today.
+
 ## Scope
 This document covers the current integration of the analytical modules. Frontend development is intentionally excluded because it has not started yet.
 

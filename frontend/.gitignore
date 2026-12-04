@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local browser-test output, including isolated history
+/test-results/
+/playwright-report/
