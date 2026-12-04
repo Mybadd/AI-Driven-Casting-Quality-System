@@ -1,5 +1,7 @@
 # Part 4 — SHAP Explainability, Anomaly Detection & Metallurgical Interpretation
 
+> **Phase archive, October 2026.** This document records the implementation and results at that stage. See the [current showcase status and evaluation](docs/PROJECT_STATUS.md) for the application as it runs today.
+
 ## Scope
 This document covers the current explainability and anomaly-analysis components.
 

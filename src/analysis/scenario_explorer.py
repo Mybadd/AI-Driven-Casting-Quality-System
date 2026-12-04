@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from itertools import product
+from math import prod
 from typing import Dict, List
 
+import pandas as pd
+from src.features.schema import INPUT_FEATURES
 from src.analysis.scenario_constraints import validate_scenario_constraints
-from src.models.decision.model_inference import predict_probability
+from src.models.decision.model_inference import load_model, predict_probability
 
 
 def generate_scenarios(
@@ -19,6 +22,9 @@ def generate_scenarios(
 
     features = list(parameter_grid.keys())
     values = [parameter_grid[feature] for feature in features]
+    combinations = prod(len(axis) for axis in values)
+    if not parameter_grid or not 1 <= combinations <= 4096:
+        raise ValueError("Specify a grid with 1 to 4,096 combinations.")
 
     for combination in product(*values):
         scenario = dict(base_input)
@@ -38,22 +44,14 @@ def evaluate_scenarios(
 ) -> List[Dict]:
     """Evaluate predicted risk for each feasible scenario."""
 
-    results = []
-
-    for scenario in scenarios:
-        probability = predict_probability(
-            target=target,
-            casting_input=scenario,
-        )
-
-        results.append(
-            {
-                "scenario": scenario,
-                "predicted_probability": probability,
-            }
-        )
-
-    return results
+    if not scenarios:
+        return []
+    rows = pd.DataFrame(scenarios, columns=INPUT_FEATURES)
+    probabilities = load_model(target).predict_proba(rows)[:, 1]
+    return [
+        {"scenario": scenario, "predicted_probability": float(probability)}
+        for scenario, probability in zip(scenarios, probabilities, strict=True)
+    ]
 
 def compare_scenarios_to_baseline(
     baseline_probability: float,

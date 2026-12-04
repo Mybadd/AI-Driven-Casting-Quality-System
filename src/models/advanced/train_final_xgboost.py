@@ -1,4 +1,4 @@
-"""Train and save final XGBoost classification pipelines."""
+"""Train and save the selected classifiers on the development dataset."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import pandas as pd
 
 from src.data.load_data import load_csv
 from src.features.schema import CLASSIFICATION_TARGETS, INPUT_FEATURES
+from src.models.baseline.classification import create_classification_pipeline
+from src.models.decision.decision_policy import SELECTED_MODELS
+from src.models.decision.model_inference import model_path
 from src.models.advanced.xgboost_classification import (
     create_xgboost_pipeline,
     encode_xgboost_target,
@@ -40,35 +43,25 @@ def get_dataset_path() -> Path:
 def train_and_save_model(
     dataframe: pd.DataFrame,
     target: str,
+    directory: Path = MODEL_DIRECTORY,
 ) -> Path:
-    """Train XGBoost on the complete dataset and save the pipeline."""
+    """Fit the same estimator family and preprocessing used in policy evaluation."""
 
     X = dataframe[INPUT_FEATURES]
-    y = encode_xgboost_target(dataframe[target])
-
-    pipeline = create_xgboost_pipeline(
-        y_train=y,
-    )
+    y = dataframe[target]
+    name, _ = SELECTED_MODELS[target]
+    if name == "xgboost":
+        y = encode_xgboost_target(y)
+        pipeline = create_xgboost_pipeline(y)
+    else:
+        pipeline = create_classification_pipeline(name)
 
     pipeline.fit(X, y)
 
-    target_directory = MODEL_DIRECTORY / target.lower()
-    target_directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    model_path = (
-        target_directory
-        / "xgboost_pipeline.joblib"
-    )
-
-    joblib.dump(
-        pipeline,
-        model_path,
-    )
-
-    return model_path
+    path = model_path(target, directory)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(pipeline, path)
+    return path
 
 
 def main() -> None:
@@ -86,7 +79,7 @@ def main() -> None:
     )
 
     print(
-        "\nTraining final XGBoost models..."
+        "\nTraining selected classifiers..."
     )
 
     for target in CLASSIFICATION_TARGETS:
@@ -104,7 +97,7 @@ def main() -> None:
         )
 
     print(
-        "\nFinal XGBoost model training complete."
+        "\nFinal model training complete."
     )
 
 

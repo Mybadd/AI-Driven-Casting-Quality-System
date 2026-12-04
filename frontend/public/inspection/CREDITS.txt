@@ -1,0 +1,17 @@
+CastingIQ reference photographs
+
+Ravirajsinh Dabhi, Casting product image data for quality inspection, version 2.
+The dataset credits Pilot Technocast, Shapar, Rajkot for the impeller castings.
+https://www.kaggle.com/datasets/ravirajsinh45/real-life-industrial-dataset-of-casting-product
+
+The photographs are provided under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International.
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+Both JPEGs are unmodified copies of original-resolution photographs from the
+casting_512x512/casting_512x512 directory in the dataset archive.
+
+Impeller A   casting-sample.jpeg      def_front/cast_def_0_0.jpeg
+Impeller B   casting-reference.jpeg   ok_front/cast_ok_0_1028.jpeg
+
+The adjacent JSON files contain CastingIQ model outputs. Each records the
+SHA-256 of its source photograph and the checkpoint used for inference.

@@ -14,6 +14,7 @@ __pycache__/
 # IDE settings
 .vscode/
 .idea/
+.serena/
 
 # Operating system files
 .DS_Store
@@ -39,13 +40,16 @@ frontend/dist-ssr/
 *.sqlite
 *.sqlite3
 *.db
-*.sqlite-shm
-*.sqlite-wal
+*.sqlite-*
+*.sqlite3-*
+*.db-*
 
 # Raw development datasets
-data/raw/*.csv
+/data/raw/
+/data/image_raw/
+RAT_Readings*.xlsx
 # Independent validation data — keep separate from development
-/RAT_Readings_Synthetic_Validation.csv
+RAT_Readings_Synthetic_Validation.csv
 # Generated reports
 reports/**/*.md
 reports/**/*.csv
@@ -58,3 +62,4 @@ models/**/*.joblib
 models/**/*.h5
 models/**/*.pt
 models/**/*.pth
+/models/image/casting_surface_cnn.npz

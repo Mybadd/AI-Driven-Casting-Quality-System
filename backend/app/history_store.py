@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,7 @@ def get_connection() -> sqlite3.Connection:
 
 def initialize_db() -> None:
     """Create the history table if it does not already exist."""
-    with get_connection() as connection:
+    with closing(get_connection()) as connection, connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS analysis_history (
@@ -47,7 +48,7 @@ def save_analysis(
     """Persist an analysis input and its complete result."""
     initialize_db()
 
-    with get_connection() as connection:
+    with closing(get_connection()) as connection, connection:
         cursor = connection.execute(
             """
             INSERT INTO analysis_history (input_json, result_json)
@@ -77,7 +78,7 @@ def list_analyses(limit: int = 50, offset: int = 0) -> dict[str, Any]:
     limit = max(1, min(int(limit), 100))
     offset = max(0, int(offset))
 
-    with get_connection() as connection:
+    with closing(get_connection()) as connection:
         total = connection.execute(
             "SELECT COUNT(*) FROM analysis_history"
         ).fetchone()[0]
@@ -102,7 +103,7 @@ def get_analysis(record_id: int) -> dict[str, Any] | None:
     """Return one saved analysis, or None if it does not exist."""
     initialize_db()
 
-    with get_connection() as connection:
+    with closing(get_connection()) as connection:
         row = connection.execute(
             """
             SELECT id, created_at, input_json, result_json
